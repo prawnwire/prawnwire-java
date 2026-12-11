@@ -269,7 +269,8 @@ equals the project version, signs the artifacts and publishes them to Maven Cent
      key to a key server such as `keyserver.ubuntu.com`; Central checks signatures against it.
    * `GPG_PASSPHRASE`: the key's passphrase.
 
-The workflow has not published anything yet: the first release is also the first test of this setup.
+Central looks the public key up on the key servers when it validates a release, and a key it has not seen yet fails
+every signature with "Could not find a public key". After uploading a new key, wait about 15 minutes before tagging.
 
 ## License
 
