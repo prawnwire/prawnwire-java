@@ -1,6 +1,7 @@
 package com.prawnwire;
 
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 
 /**
@@ -33,6 +34,29 @@ public final class Emails {
     ArrayNode body = Transport.MAPPER.createArrayNode();
     messages.forEach(message -> body.add(message.toWire()));
     return transport.call("POST", "/email/batch", null, body, Readers.array(BatchResult.class));
+  }
+
+  /**
+   * Sends one email with a template. A model that lacks a value the template needs is refused with code {@code 1120}.
+   *
+   * @param message the email
+   * @return the accepted message
+   */
+  public SendResult sendWithTemplate(SendWithTemplateRequest message) {
+    return transport.call("POST", "/email/withTemplate", null, message.toWire(), Readers.object(SendResult.class));
+  }
+
+  /**
+   * Sends up to 500 template emails in one request, like {@link #sendBatch(List)}.
+   *
+   * @param messages the emails
+   * @return one result per message, in order
+   */
+  public List<BatchResult> sendBatchWithTemplates(List<SendWithTemplateRequest> messages) {
+    ObjectNode body = Body.object();
+    ArrayNode items = body.putArray("Messages");
+    messages.forEach(message -> items.add(message.toWire()));
+    return transport.call("POST", "/email/batchWithTemplates", null, body, Readers.array(BatchResult.class));
   }
 
   /**

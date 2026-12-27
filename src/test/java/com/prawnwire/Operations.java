@@ -1,6 +1,7 @@
 package com.prawnwire;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -72,6 +73,7 @@ final class Operations {
         {
           ListContactsRequest.Builder b = ListContactsRequest.builder();
           text(in, "email", b::email);
+          text(in, "userId", b::userId);
           integer(in, "limit", b::limit);
           integer(in, "offset", b::offset);
           text(in, "status", b::status);
@@ -83,9 +85,21 @@ final class Operations {
       case "contacts.get":
         return client.contacts().get(in.get("contactId").asText());
       case "contacts.addTag":
-        return client.contacts().addTag(in.get("email").asText(), in.get("tag").asText());
+        return in.has("userId")
+            ? client.contacts().addTagByUserId(in.get("userId").asText(), in.get("tag").asText())
+            : client.contacts().addTag(in.get("email").asText(), in.get("tag").asText());
       case "contacts.removeTag":
-        return client.contacts().removeTag(in.get("email").asText(), in.get("tag").asText());
+        return in.has("userId")
+            ? client.contacts().removeTagByUserId(in.get("userId").asText(), in.get("tag").asText())
+            : client.contacts().removeTag(in.get("email").asText(), in.get("tag").asText());
+      case "emails.sendWithTemplate":
+        return client.emails().sendWithTemplate(templateMessage(in));
+      case "emails.sendBatchWithTemplates":
+        {
+          List<SendWithTemplateRequest> messages = new ArrayList<>();
+          in.get("messages").forEach(m -> messages.add(templateMessage(m)));
+          return client.emails().sendBatchWithTemplates(messages);
+        }
       case "lists.list":
         return client.lists().list();
       case "fields.list":
@@ -226,6 +240,9 @@ final class Operations {
       case "agentWebhooks.resend":
         return client.agentWebhooks().resend(in.get("id").asText(), in.get("deliveryId").asText());
       default:
+        if (GenericOperations.TABLE.containsKey(operation)) {
+          return callGeneric(client, GenericOperations.TABLE.get(operation), in);
+        }
         throw new IllegalArgumentException("No mapping for operation " + operation);
     }
   }
@@ -316,9 +333,69 @@ final class Operations {
     return b.build();
   }
 
+  private static Object callGeneric(Prawnwire client, GenericOperations.Op op, JsonNode in) {
+    ObjectNode rest = ((ObjectNode) in).deepCopy();
+    String[] ids = new String[op.path.length];
+    for (int i = 0; i < ids.length; i++) {
+      ids[i] = rest.remove(op.path[i]).asText();
+    }
+    ObjectNode payload = rest.size() == 0 ? null : (ObjectNode) WireNames.toWire(rest, op.style);
+    return op.call.run(client, ids, payload);
+  }
+
+  private static SendWithTemplateRequest templateMessage(JsonNode in) {
+    SendWithTemplateRequest.Builder b = SendWithTemplateRequest.builder();
+    text(in, "from", b::from);
+    recipients(in, "to", b::to, b::to);
+    if (in.has("cc")) {
+      b.cc(strings(in.get("cc")));
+    }
+    if (in.has("bcc")) {
+      b.bcc(strings(in.get("bcc")));
+    }
+    if (in.has("replyTo")) {
+      b.replyTo(strings(in.get("replyTo")));
+    }
+    if (in.has("templateId")) {
+      b.templateId(in.get("templateId").asInt());
+    }
+    text(in, "templateAlias", b::templateAlias);
+    Map<String, Object> model = new LinkedHashMap<>();
+    in.get("templateModel").fields().forEachRemaining(e -> model.put(e.getKey(), Transport.MAPPER.convertValue(e.getValue(), Object.class)));
+    b.templateModel(model);
+    text(in, "tag", b::tag);
+    text(in, "messageStream", b::messageStream);
+    bool(in, "inlineCss", b::inlineCss);
+    bool(in, "addToContacts", b::addToContacts);
+    if (in.has("metadata")) {
+      Map<String, String> metadata = new LinkedHashMap<>();
+      in.get("metadata").fields().forEachRemaining(e -> metadata.put(e.getKey(), e.getValue().asText()));
+      b.metadata(metadata);
+    }
+    if (in.has("headers")) {
+      in.get("headers").fields().forEachRemaining(e -> b.header(e.getKey(), e.getValue().asText()));
+    }
+    if (in.has("attachments")) {
+      for (JsonNode a : in.get("attachments")) {
+        Attachment.Builder attachment = Attachment.builder();
+        text(a, "filename", attachment::filename);
+        text(a, "contentType", attachment::contentType);
+        text(a, "contentId", attachment::contentId);
+        attachment.contentBase64(a.get("content").asText());
+        b.attachment(attachment.build());
+      }
+    }
+    return b.build();
+  }
+
   private static UpsertContactRequest contact(JsonNode in) {
     UpsertContactRequest.Builder b = UpsertContactRequest.builder();
     text(in, "email", b::email);
+    text(in, "userId", b::userId);
+    if (in.has("language")) {
+      b.language(in.get("language").isNull() ? null : in.get("language").asText());
+    }
+    bool(in, "subscribed", b::subscribed);
     if (in.has("name")) {
       b.name(in.get("name").isNull() ? null : in.get("name").asText());
     }

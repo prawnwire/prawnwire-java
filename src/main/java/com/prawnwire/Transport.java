@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -78,7 +79,12 @@ final class Transport {
 
   /** Runs a request that answers JSON and reads the result from it. {@code body} and {@code query} may be null. */
   <T> T call(String method, String path, Query query, JsonNode body, Reader<T> reader) {
-    Response response = execute(method, path, query, body, "application/json");
+    return call(method, path, query, body, null, reader);
+  }
+
+  /** Like {@link #call(String, String, Query, JsonNode, Reader)}, with headers besides the standard ones. */
+  <T> T call(String method, String path, Query query, JsonNode body, Map<String, String> headers, Reader<T> reader) {
+    Response response = execute(method, path, query, body, "application/json", headers);
     if (!response.ok()) {
       throw responseError(response);
     }
@@ -100,7 +106,7 @@ final class Transport {
 
   /** Runs a request whose answer is raw bytes. A refusal is still the API's JSON error. */
   AttachmentDownload download(String path) {
-    Response response = execute("GET", path, null, null, "*/*");
+    Response response = execute("GET", path, null, null, "*/*", null);
     if (!response.ok()) {
       throw responseError(response);
     }
@@ -110,13 +116,16 @@ final class Transport {
         filenameFromDisposition(response.header("content-disposition")));
   }
 
-  private Response execute(String method, String path, Query query, JsonNode body, String accept) {
+  private Response execute(String method, String path, Query query, JsonNode body, String accept, Map<String, String> headers) {
     String url = baseUrl + path + (query == null || query.toString().isEmpty() ? "" : "?" + query);
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create(url))
             .header("Authorization", "Bearer " + apiKey)
             .header("Accept", accept)
             .header("User-Agent", USER_AGENT);
+    if (headers != null) {
+      headers.forEach(request::header);
+    }
     if (!timeout.isZero()) {
       request.timeout(timeout);
     }

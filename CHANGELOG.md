@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+Every change is additive, except that a `Contact` now has `getUserId()` and `getLanguage()`. The conformance suite is now 267 cases.
+
+### Added
+
+- Sending with templates: `emails().sendWithTemplate` and `sendBatchWithTemplates`, with `SendWithTemplateRequest`.
+- `templates()`: `list`, `create`, `get`, `edit`, `delete`, `stats` and `validate`.
+- `events()`, `segments()`, `forms()`, `goals()`, `folders()`, `campaigns()`, `flows()`, `newsletters()`, `themes()`, `footers()`, `components()`, `assets()` and
+  `sendingAddresses()`, `lists().get`, `create`, `update`, `delete` and `setFooter`, `fields().create` and `delete`, `contacts().batch`, `delete`,
+  `suppression` and `suppressionRemove`, and `suppressions().settings` and `updateSettings`.
+- Contacts are found by user id: `UpsertContactRequest.Builder.userId`, `language` and `subscribed`, `ListContactsRequest.Builder.userId`,
+  `contacts().addTagByUserId` and `removeTagByUserId`.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

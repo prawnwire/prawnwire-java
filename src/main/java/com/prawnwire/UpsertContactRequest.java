@@ -56,6 +56,43 @@ public final class UpsertContactRequest {
      * @param name the name, or {@code null} to clear it
      * @return this builder
      */
+    /**
+     * Sets your own id for the contact, unique in the organization. Set an email, a user id or both.
+     *
+     * @param userId the user id
+     * @return this builder
+     */
+    public Builder userId(String userId) {
+      Body.put(wire, "user_id", userId);
+      return this;
+    }
+
+    /**
+     * Sets the language tag, such as {@code en} or {@code pt-BR}. {@code null} clears it.
+     *
+     * @param language the language
+     * @return this builder
+     */
+    public Builder language(String language) {
+      if (language == null) {
+        wire.putNull("language");
+      } else {
+        wire.put("language", language);
+      }
+      return this;
+    }
+
+    /**
+     * {@code false} keeps a new contact out of the audience, or unsubscribes an existing one.
+     *
+     * @param subscribed whether the contact is subscribed
+     * @return this builder
+     */
+    public Builder subscribed(boolean subscribed) {
+      wire.put("subscribed", subscribed);
+      return this;
+    }
+
     public Builder name(String name) {
       if (name == null) {
         wire.putNull("name");

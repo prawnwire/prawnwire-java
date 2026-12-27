@@ -1,9 +1,12 @@
 package com.prawnwire;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The addresses the organization will not send to. Every method throws {@link PrawnwireException} when the call fails.
@@ -79,5 +82,26 @@ public final class Suppressions {
     ArrayNode suppressions = body.putArray("Suppressions");
     addresses.forEach(address -> suppressions.addObject().put("EmailAddress", address));
     return body;
+  }
+
+  /**
+   * How long hard bounces stay suppressed.
+   *
+   * @param stream the id in the path
+   * @return the answer of the API, under its own names, with a lone {@code data} unwrapped
+   */
+  public JsonNode settings(String stream) {
+    return transport.call("GET", "/message-streams/" + Wire.encode(stream) + "/suppressions/settings", null, null, Readers.unwrapped());
+  }
+
+  /**
+   * Lift hard bounces after a number of days, or keep them.
+   *
+   * @param stream the id in the path
+   * @param body the body, under the API's names
+   * @return the answer of the API, under its own names, with a lone {@code data} unwrapped
+   */
+  public JsonNode updateSettings(String stream, ObjectNode body) {
+    return transport.call("PUT", "/message-streams/" + Wire.encode(stream) + "/suppressions/settings", null, body.deepCopy(), Readers.unwrapped());
   }
 }

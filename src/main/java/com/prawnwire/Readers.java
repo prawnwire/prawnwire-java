@@ -45,6 +45,11 @@ final class Readers {
     };
   }
 
+  /** The whole answer as a tree, or its {@code data} when that is all there is. */
+  static Transport.Reader<JsonNode> unwrapped() {
+    return root -> root.isObject() && root.size() == 1 && root.has("data") ? root.get("data") : root;
+  }
+
   /** The answer is discarded ({@code {"ok": true}}, {@code {"deleted": true}}). */
   static Transport.Reader<Void> nothing() {
     return root -> null;
