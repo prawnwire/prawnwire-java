@@ -45,6 +45,20 @@ public final class Prawnwire {
   private final Hooks hooks;
   private final AgentMailboxes agentMailboxes;
   private final AgentWebhooks agentWebhooks;
+  private final Templates templates;
+  private final Events events;
+  private final Segments segments;
+  private final Forms forms;
+  private final Goals goals;
+  private final Folders folders;
+  private final Campaigns campaigns;
+  private final Flows flows;
+  private final Newsletters newsletters;
+  private final Themes themes;
+  private final Components components;
+  private final Footers footers;
+  private final Assets assets;
+  private final SendingAddresses sendingAddresses;
 
   /**
    * Creates a client with the API key in the {@code PRAWNWIRE_API_KEY} environment variable.
@@ -94,6 +108,20 @@ public final class Prawnwire {
     this.hooks = new Hooks(transport);
     this.agentMailboxes = new AgentMailboxes(transport);
     this.agentWebhooks = new AgentWebhooks(transport);
+    this.templates = new Templates(transport);
+    this.events = new Events(transport);
+    this.segments = new Segments(transport);
+    this.forms = new Forms(transport);
+    this.goals = new Goals(transport);
+    this.folders = new Folders(transport);
+    this.campaigns = new Campaigns(transport);
+    this.flows = new Flows(transport);
+    this.newsletters = new Newsletters(transport);
+    this.themes = new Themes(transport);
+    this.components = new Components(transport);
+    this.footers = new Footers(transport);
+    this.assets = new Assets(transport);
+    this.sendingAddresses = new SendingAddresses(transport);
   }
 
   private static HttpClient defaultHttpClient(Duration timeout) {
@@ -229,6 +257,132 @@ public final class Prawnwire {
    */
   public AgentWebhooks agentWebhooks() {
     return agentWebhooks;
+  }
+
+  /**
+   * The templates operations.
+   *
+   * @return the templates operations
+   */
+  public Templates templates() {
+    return templates;
+  }
+
+  /**
+   * The events operations.
+   *
+   * @return the events operations
+   */
+  public Events events() {
+    return events;
+  }
+
+  /**
+   * The segments operations.
+   *
+   * @return the segments operations
+   */
+  public Segments segments() {
+    return segments;
+  }
+
+  /**
+   * The forms operations.
+   *
+   * @return the forms operations
+   */
+  public Forms forms() {
+    return forms;
+  }
+
+  /**
+   * The goals operations.
+   *
+   * @return the goals operations
+   */
+  public Goals goals() {
+    return goals;
+  }
+
+  /**
+   * The folders operations.
+   *
+   * @return the folders operations
+   */
+  public Folders folders() {
+    return folders;
+  }
+
+  /**
+   * The campaigns operations.
+   *
+   * @return the campaigns operations
+   */
+  public Campaigns campaigns() {
+    return campaigns;
+  }
+
+  /**
+   * The flows operations.
+   *
+   * @return the flows operations
+   */
+  public Flows flows() {
+    return flows;
+  }
+
+  /**
+   * The newsletters operations.
+   *
+   * @return the newsletters operations
+   */
+  public Newsletters newsletters() {
+    return newsletters;
+  }
+
+  /**
+   * The themes operations.
+   *
+   * @return the themes operations
+   */
+  public Themes themes() {
+    return themes;
+  }
+
+  /**
+   * The components operations.
+   *
+   * @return the components operations
+   */
+  public Components components() {
+    return components;
+  }
+
+  /**
+   * The footers operations.
+   *
+   * @return the footers operations
+   */
+  public Footers footers() {
+    return footers;
+  }
+
+  /**
+   * The assets operations.
+   *
+   * @return the assets operations
+   */
+  public Assets assets() {
+    return assets;
+  }
+
+  /**
+   * The sending addresses operations.
+   *
+   * @return the sending addresses operations
+   */
+  public SendingAddresses sendingAddresses() {
+    return sendingAddresses;
   }
 
   /** Prints the base URL and timeout. The API key is never part of it. */

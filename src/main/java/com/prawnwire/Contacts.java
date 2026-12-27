@@ -1,7 +1,11 @@
 package com.prawnwire;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Newsletter contacts. Every method throws {@link PrawnwireException} when the call fails.
@@ -95,7 +99,81 @@ public final class Contacts {
     return transport.call("POST", "/contacts/tags/remove", null, tagBody(email, tag), Readers.objectAt("data", Contact.class));
   }
 
+  /**
+   * Adds a tag to the contact with this user id.
+   *
+   * @param userId the contact's user id
+   * @param tag the tag
+   * @return the contact
+   */
+  public Contact addTagByUserId(String userId, String tag) {
+    return transport.call("POST", "/contacts/tags", null, Body.object().put("user_id", userId).put("tag", tag), Readers.objectAt("data", Contact.class));
+  }
+
+  /**
+   * Removes a tag from the contact with this user id.
+   *
+   * @param userId the contact's user id
+   * @param tag the tag
+   * @return the contact
+   */
+  public Contact removeTagByUserId(String userId, String tag) {
+    return transport.call("POST", "/contacts/tags/remove", null, Body.object().put("user_id", userId).put("tag", tag), Readers.objectAt("data", Contact.class));
+  }
+
   private static ObjectNode tagBody(String email, String tag) {
     return Body.object().put("email", email).put("tag", tag);
+  }
+
+  /**
+   * Create or update up to 1,000 contacts.
+   *
+   * @param contacts the items, as the API takes them
+   * @return the answer of the API, under its own names, with a lone {@code data} unwrapped
+   */
+  public JsonNode batch(List<ObjectNode> contacts) {
+    ObjectNode body = Body.object();
+    ArrayNode items = body.putArray("contacts");
+    contacts.forEach(item -> items.add(item.deepCopy()));
+    return transport.call("POST", "/contacts/batch", null, body, Readers.unwrapped());
+  }
+
+  /**
+   * Delete a contact.
+   *
+   * @param body the body, under the API's names
+   * @return the answer of the API, under its own names, with a lone {@code data} unwrapped
+   */
+  public JsonNode delete(ObjectNode body) {
+    return transport.call("POST", "/contacts/delete", null, body.deepCopy(), Readers.unwrapped());
+  }
+
+  /**
+   * Whether a contact is kept from newsletter mail, and why.
+   *
+   * @param query the query parameters, under the API's names; a {@code null} value is left out
+   * @return the answer of the API, under its own names, with a lone {@code data} unwrapped
+   */
+  public JsonNode suppression(Map<String, ?> query) {
+    return transport.call("GET", "/contacts/suppression", Query.of(query), null, Readers.unwrapped());
+  }
+
+  /**
+   * Whether a contact is kept from newsletter mail, and why.
+   *
+   * @return the answer of the API, under its own names, with a lone {@code data} unwrapped
+   */
+  public JsonNode suppression() {
+    return transport.call("GET", "/contacts/suppression", null, null, Readers.unwrapped());
+  }
+
+  /**
+   * Subscribe a bounced contact again.
+   *
+   * @param body the body, under the API's names
+   * @return the answer of the API, under its own names, with a lone {@code data} unwrapped
+   */
+  public JsonNode suppressionRemove(ObjectNode body) {
+    return transport.call("POST", "/contacts/suppression/remove", null, body.deepCopy(), Readers.unwrapped());
   }
 }

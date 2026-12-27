@@ -94,6 +94,9 @@ final class Json {
     if (value == null) {
       return F.nullNode();
     }
+    if (value instanceof JsonNode) {
+      return WireNames.toNeutral((JsonNode) value);
+    }
     if (value instanceof String) {
       return F.textNode((String) value);
     }

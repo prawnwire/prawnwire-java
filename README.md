@@ -7,13 +7,13 @@ newer, built on `java.net.http`. The only runtime dependency is Jackson (`jackso
 <dependency>
   <groupId>com.prawnwire</groupId>
   <artifactId>prawnwire-java</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
 ```kotlin
 // Gradle
-implementation("com.prawnwire:prawnwire-java:0.1.0")
+implementation("com.prawnwire:prawnwire-java:0.2.0")
 ```
 
 ## Send an email
@@ -77,6 +77,35 @@ for (int i = 0; i < results.size(); i++) {
 }
 ```
 
+## Send with a template
+
+Write a template once, then send it with the values for each message.
+
+```java
+ObjectNode template = JsonNodeFactory.instance.objectNode()
+    .put("Name", "Receipt")
+    .put("Alias", "receipt")
+    .put("Subject", "Receipt {{receipt_id}}")
+    .put("HtmlBody", "<p>Hi {{name}}, thanks for your order.</p>");
+prawnwire.templates().create(template);
+
+SendResult sent = prawnwire.emails().sendWithTemplate(SendWithTemplateRequest.builder()
+    .from("Northwind <billing@example.com>")
+    .to("ada@example.com")
+    .templateAlias("receipt") // or .templateId(7)
+    .templateModel(Map.of("name", "Ada", "receipt_id", "R-7"))
+    .build());
+System.out.println(sent.getMessageId());
+```
+
+A `SendWithTemplateRequest` has the builder methods of `SendEmailRequest` except `subject`, `html` and `text`, plus `templateId` or `templateAlias` and
+`templateModel`. The keys of the model are yours and are never renamed. A value the template writes outside any section is required:
+leave it out and the call throws a `PrawnwireException` with code `1120`. `sendBatchWithTemplates(messages)` sends up to 500 and returns one
+result per message, like `sendBatch`.
+
+The template routes are Postmark style, so `templates().list`, `get`, `edit`, `delete`, `stats` and `validate` take and return Jackson `ObjectNode`s
+and `JsonNode`s with PascalCase names (`TemplateId`, `HtmlBody`). They need the `templates` scope.
+
 ## All the calls
 
 Every call is a method on the client. Requests with several optional settings take a builder; the others take plain
@@ -100,6 +129,33 @@ later never breaks an old release.
 `contacts().upsert` can tell "leave the name alone" from "clear it": not calling `name(...)` sends nothing, and
 `name(null)` sends an explicit `null`. A custom field set to `null` with `field("nickname", null)` is sent as `null`
 too.
+
+## Events, audiences and campaigns
+
+The rest of the Newsletters API has one accessor each on the client. A call takes its body as an `ObjectNode` (and its query as a
+`Map<String, ?>`) and returns a `JsonNode` under the names the API uses, such as `user_id` and `created_at`, with a lone `data` unwrapped. Documents
+you write (`blocks`, `steps`, `criteria`, `fields`, `properties`) are never touched. A contact is also found by `userId`.
+
+| Accessor | Methods |
+|---|---|
+| `events()` | `send`, `batch`, `names`, `declare` |
+| `contacts()` | `batch`, `delete`, `suppression`, `suppressionRemove`, `addTagByUserId`, `removeTagByUserId` |
+| `lists()`, `fields()` | `get`, `create`, `update`, `delete`, `setFooter`; `fields().create`, `fields().delete` |
+| `segments()`, `forms()`, `goals()` | `list`, `create`, `update`, `delete`; `segments().count` |
+| `folders()` | `list`, `create`, `rename`, `delete`, `move` |
+| `campaigns()` | `list`, `create`, `get`, `update`, `duplicate`, `submit`, `schedule`, `pause`, `resume`, `cancel`, `report`, `attachGoal` |
+| `flows()` | `list`, `create`, `get`, `update`, `duplicate`, `turnOn`, `turnOff`, `pause`, `resume`, `stop`, `backfill`, `report` |
+| `newsletters()` | `render`, `check`, `test` |
+| `themes()`, `footers()`, `components()`, `assets()` | `list`, `create`, `update`, `delete`, plus `setDefault`, `get` and `upload` where they apply |
+| `sendingAddresses()` | `list` |
+| `suppressions()` | `settings`, `updateSettings` |
+
+```java
+ObjectNode event = JsonNodeFactory.instance.objectNode().put("name", "plan_upgraded").put("user_id", "usr_42").put("idempotency_key", "evt-1");
+event.putObject("properties").put("plan", "pro");
+prawnwire.events().send(event);
+JsonNode campaign = prawnwire.campaigns().get(campaignId);
+```
 
 ## Agent mailboxes
 

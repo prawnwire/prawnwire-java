@@ -51,6 +51,19 @@ public final class ListContactsRequest {
      * @param limit how many contacts to return
      * @return this builder
      */
+    /**
+     * Looks one contact up by your own id, like {@link #email(String)}.
+     *
+     * @param userId the user id
+     * @return this builder
+     */
+    public Builder userId(String userId) {
+      if (userId != null) {
+        params.put("user_id", userId);
+      }
+      return this;
+    }
+
     public Builder limit(Integer limit) {
       if (limit != null) {
         params.put("limit", String.valueOf(limit));

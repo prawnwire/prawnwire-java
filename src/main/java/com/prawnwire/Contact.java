@@ -12,8 +12,14 @@ public final class Contact extends Result {
   @JsonProperty("email")
   private String email;
 
+  @JsonProperty("user_id")
+  private String userId;
+
   @JsonProperty("name")
   private String name;
+
+  @JsonProperty("language")
+  private String language;
 
   @JsonProperty("status")
   private String status;
@@ -61,8 +67,26 @@ public final class Contact extends Result {
    *
    * @return the name, or {@code null}
    */
+  /**
+   * Your own id for the contact.
+   *
+   * @return the user id, or {@code null}
+   */
+  public String getUserId() {
+    return userId;
+  }
+
   public String getName() {
     return name;
+  }
+
+  /**
+   * The contact's language tag, such as {@code en} or {@code pt-BR}.
+   *
+   * @return the language, or {@code null} when the API sent none
+   */
+  public String getLanguage() {
+    return language;
   }
 
   /**
